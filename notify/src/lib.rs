@@ -217,6 +217,8 @@ pub(crate) fn bounded<T>(cap: usize) -> (BoundSender<T>, Receiver<T>) {
     std::sync::mpsc::sync_channel(cap)
 }
 
+#[cfg(any(target_os = "illumos", target_os = "solaris"))]
+pub use crate::eventport::EventPortWatcher;
 #[cfg(all(target_os = "macos", not(feature = "macos_kqueue")))]
 pub use crate::fsevent::FsEventWatcher;
 #[cfg(any(
@@ -239,6 +241,8 @@ pub use poll::PollWatcher;
 #[cfg(target_os = "windows")]
 pub use windows::ReadDirectoryChangesWatcher;
 
+#[cfg(any(target_os = "illumos", target_os = "solaris"))]
+pub mod eventport;
 #[cfg(all(target_os = "macos", not(feature = "macos_kqueue")))]
 pub mod fsevent;
 #[cfg(any(
@@ -343,6 +347,8 @@ pub enum WatcherKind {
     Inotify,
     /// FS-Event backend (mac)
     Fsevent,
+    /// Event ports backend (illumos and Solaris)
+    EventPort,
     /// KQueue backend (bsd,optionally mac)
     Kqueue,
     /// Polling based backend (fallback)
@@ -525,6 +531,9 @@ pub type RecommendedWatcher = FsEventWatcher;
 #[cfg(target_os = "windows")]
 pub type RecommendedWatcher = ReadDirectoryChangesWatcher;
 /// The recommended [`Watcher`] implementation for the current platform
+#[cfg(any(target_os = "illumos", target_os = "solaris"))]
+pub type RecommendedWatcher = EventPortWatcher;
+/// The recommended [`Watcher`] implementation for the current platform
 #[cfg(any(
     all(target_os = "freebsd", not(notify_freebsd_inotify)),
     target_os = "openbsd",
@@ -544,7 +553,9 @@ pub type RecommendedWatcher = KqueueWatcher;
     target_os = "openbsd",
     target_os = "netbsd",
     target_os = "dragonfly",
-    target_os = "ios"
+    target_os = "ios",
+    target_os = "illumos",
+    target_os = "solaris"
 )))]
 pub type RecommendedWatcher = PollWatcher;
 

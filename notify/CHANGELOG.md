@@ -2,6 +2,7 @@
 
 ## unreleased
 
+- FEATURE: [illumos/Solaris] add a native event-port (FEN) backend and select it as `RecommendedWatcher`
 - FIX: [poll] return an error from `watch` when the path does not exist instead of failing silently, matching the other backends [#998]
 - FIX: [poll] detect subsecond symlink mtime changes when symlink following is disabled, with or without content comparison
 - PERF: [macOS] avoid restarting the FSEvents stream when adding or updating a watch covered by a recursive ancestor on the same volume; document `Watcher::update_paths` for bulk registration [#988]
