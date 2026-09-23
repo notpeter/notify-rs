@@ -185,6 +185,42 @@ jobs:
             cargo build --examples --verbose
             cargo test --verbose
 
+  omnios:
+    name: OmniOS r151054 - ${{ matrix.rust }}
+    runs-on: ubuntu-latest
+    needs: quality
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        rust: [stable, '1.88']
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Test in OmniOS VM
+        uses: vmactions/omnios-vm@317e4f8069dad8a65e1520808f1a68ef3fd20565 # v1.3.6
+        with:
+          release: r151054
+          envs: "CARGO_TERM_COLOR RUST_BACKTRACE"
+          cache-after-prepare: true
+          copyback: false
+          prepare: |
+            set -eu
+            pkg install --accept build-essential curl
+            curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs -o /tmp/rustup-init.sh
+            sh /tmp/rustup-init.sh -y --profile minimal --default-toolchain ${{ matrix.rust }}
+          run: |
+            set -eu
+            . "$HOME/.cargo/env"
+            rustup toolchain install ${{ matrix.rust }} --profile minimal
+            cargo +${{ matrix.rust }} --version
+            rustc +${{ matrix.rust }} --version
+            cargo +${{ matrix.rust }} build --locked --workspace --examples --verbose --jobs 2
+            cargo +${{ matrix.rust }} test --locked --workspace --exclude examples --verbose --jobs 2 -- --test-threads=2
+            cargo +${{ matrix.rust }} test --locked -p notify --features serde,futures,tokio,crossbeam-channel,flume --verbose --jobs 2 -- --test-threads=2
+
   # Android cross-compilation
   android:
     name: Android
